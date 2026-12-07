@@ -1,0 +1,25 @@
+
+groups:
+  - name: application-alerts
+    rules:
+      - alert: ApplicationDown
+        expr: up{job="flask-app"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flask application is down"
+          description: "Prometheus cannot reach the Flask application."
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="flask-app", status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(http_requests_total{job="flask-app"}[5m])), 1)
+          > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP server error rate"
+          description: "More than 5% of HTTP requests are returning 5xx errors."
